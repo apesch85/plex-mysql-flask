@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import os
-from flaskext.mysql import MySQL
+import pymysql
 from flask import Flask
 
 mysql_username = os.environ['mysql_username']
@@ -14,39 +14,42 @@ mysql_table = os.environ['mysql_table']
 
 
 def build_app():
-	
-	app = Flask(__name__)
+    app = Flask(__name__)
 
-	app.config['MYSQL_DATABASE_USER'] = mysql_username
-	app.config['MYSQL_DATABASE_PASSWORD'] = mysql_password
-	app.config['MYSQL_DATABASE_DB'] = mysql_db
-	app.config['MYSQL_DATABASE_HOST'] = mysql_ip
-	app.config['MYSQL_DATABASE_PORT'] = mysql_port
+    app.config['MYSQL_DATABASE_USER'] = mysql_username
+    app.config['MYSQL_DATABASE_PASSWORD'] = mysql_password
+    app.config['MYSQL_DATABASE_DB'] = mysql_db
+    app.config['MYSQL_DATABASE_HOST'] = mysql_ip
+    app.config['MYSQL_DATABASE_PORT'] = mysql_port
 
-	return app
+    return app
 
 
 def mysql_connect(app):
-	
-	mysql = MySQL()
-    	#sql_query = 'SELECT * FROM %s ORDER BY RAND() LIMIT 517' % mysql_table
-	sql_query = 'SELECT * FROM %s' % mysql_table
+    sql_query = 'SELECT * FROM %s' % mysql_table
 
-        # MySQL configurations
-	mysql.init_app(app)
+    conn = pymysql.connect(
+        user=app.config['MYSQL_DATABASE_USER'],
+        password=app.config['MYSQL_DATABASE_PASSWORD'],
+        database=app.config['MYSQL_DATABASE_DB'],
+        host=app.config['MYSQL_DATABASE_HOST'],
+        port=app.config['MYSQL_DATABASE_PORT'],
+        cursorclass=pymysql.cursors.Cursor,
+    )
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(sql_query)
+            data = cursor.fetchall()
+    finally:
+        conn.close()
 
-	conn = mysql.connect()
-	cursor = conn.cursor()
-	cursor.execute(sql_query)
-	
-	data = cursor.fetchall()
-	results = [list(row) for row in data]
-	for row in results:
-		for index, value in enumerate(row):
-			if index == 1 or index == 5:
-				actual_date = value
-				row[index] = actual_date
-			else:
-				value = value
+    results = [list(row) for row in data]
+    for row in results:
+        for index, value in enumerate(row):
+            if index == 1 or index == 5:
+                actual_date = value
+                row[index] = actual_date
+            else:
+                value = value
 
-	return results
+    return results
